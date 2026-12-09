@@ -2,7 +2,7 @@
 {
   "name": "mongolxbot-v2",
   "version": "1.0.0",
-  "description": "Mongolian National Police Department Discord Bot",
+  "description": "MongolXBot All-in-One Gaming Discord Bot",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
