@@ -1,14 +1,13 @@
 
 {
-  "name": "mongolxbot",
+  "name": "mongolxbot-v2",
   "version": "1.0.0",
-  "description": "MongolXBot - All-in-One Gaming Discord Bot",
+  "description": "Mongolian National Police Department Discord Bot",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "dependencies": {
-    "discord.js": "^14.25.1",
-    "dotenv": "^16.4.7"
+    "discord.js": "^14.25.1"
   }
 }
