@@ -1,8 +1,8 @@
 
 {
-  "name": "mongolxbot-v2",
+  "name": "mongolxbot",
   "version": "1.0.0",
-  "description": "MongolXBot All-in-One Gaming Discord Bot",
+  "description": "All-in-One Gaming Discord Bot",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
@@ -11,3 +11,4 @@
     "discord.js": "^14.25.1"
   }
 }
+
