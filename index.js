@@ -6,57 +6,96 @@ const {
   Routes,
   SlashCommandBuilder,
   EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   PermissionFlagsBits,
   MessageFlags
 } = require("discord.js");
 
+// CONFIG
 const TOKEN = process.env.TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 const GUILD_ID = process.env.GUILD_ID;
 
 if (!TOKEN || !CLIENT_ID || !GUILD_ID) {
-  throw new Error("Missing TOKEN, CLIENT_ID or GUILD_ID in Railway Variables.");
+  throw new Error("Missing TOKEN, CLIENT_ID or GUILD_ID.");
 }
 
+// CLIENT
 const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers
-  ]
+  intents: [GatewayIntentBits.Guilds]
 });
 
-// MNPD COMMANDS
+// EMBED DESIGN
+const COLORS = {
+  main: 0xFFFFFF,
+  dark: 0x202020,
+  success: 0x57F287,
+  error: 0xED4245
+};
+
+function createEmbed(title, description, color = COLORS.main) {
+  return new EmbedBuilder()
+    .setColor(color)
+    .setTitle(title)
+    .setDescription(description)
+    .setFooter({ text: "MongolXBot • Gaming Community" })
+    .setTimestamp();
+}
+
+// SLASH COMMANDS
 const commands = [
   new SlashCommandBuilder()
     .setName("ping")
-    .setDescription("Check MongolXBot connection"),
+    .setDescription("Check bot latency"),
 
   new SlashCommandBuilder()
     .setName("help")
-    .setDescription("View MNPD bot commands"),
+    .setDescription("View all bot commands"),
 
   new SlashCommandBuilder()
     .setName("serverinfo")
-    .setDescription("View MNPD server information"),
+    .setDescription("View server information"),
+
+  new SlashCommandBuilder()
+    .setName("userinfo")
+    .setDescription("View user information")
+    .addUserOption(option =>
+      option.setName("user")
+        .setDescription("Select a user")
+        .setRequired(false)),
+
+  new SlashCommandBuilder()
+    .setName("avatar")
+    .setDescription("View a user's avatar")
+    .addUserOption(option =>
+      option.setName("user")
+        .setDescription("Select a user")
+        .setRequired(false)),
 
   new SlashCommandBuilder()
     .setName("rolepanel")
-    .setDescription("Create an MNPD role selection panel")
+    .setDescription("Create a button role panel")
     .addRoleOption(option =>
       option.setName("role1")
         .setDescription("First role")
         .setRequired(true))
     .addRoleOption(option =>
       option.setName("role2")
-        .setDescription("Second role")
-        .setRequired(false))
+        .setDescription("Second role"))
     .addRoleOption(option =>
       option.setName("role3")
-        .setDescription("Third role")
-        .setRequired(false))
+        .setDescription("Third role"))
+    .addRoleOption(option =>
+      option.setName("role4")
+        .setDescription("Fourth role"))
+    .addRoleOption(option =>
+      option.setName("role5")
+        .setDescription("Fifth role"))
 ].map(command => command.toJSON());
 
-// Register slash commands
+// REGISTER COMMANDS
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
 
@@ -65,45 +104,42 @@ async function registerCommands() {
     { body: commands }
   );
 
-  console.log("MNPD commands registered successfully.");
+  console.log("Slash commands registered!");
 }
 
-// Bot ready
+// BOT READY
 client.once("ready", async () => {
-  console.log(`${client.user.tag} is online.`);
+  console.log(`${client.user.tag} is online!`);
 
   try {
     await registerCommands();
   } catch (error) {
-    console.error("Command registration failed:", error);
+    console.error("Registration error:", error);
   }
 });
 
-// Interaction handler
+// INTERACTION HANDLER
 client.on("interactionCreate", async interaction => {
   try {
     if (interaction.isChatInputCommand()) {
 
       // PING
       if (interaction.commandName === "ping") {
-        return interaction.reply({
-          content: `Pong! ${client.ws.ping}ms`,
-          flags: MessageFlags.Ephemeral
-        });
+        const embed = createEmbed(
+          "🏓 Pong!",
+          `**Bot Latency:** ${client.ws.ping}ms\n**Status:** Online`,
+          COLORS.success
+        );
+
+        return interaction.reply({ embeds: [embed] });
       }
 
       // HELP
       if (interaction.commandName === "help") {
-        const embed = new EmbedBuilder()
-          .setColor(0xFFFFFF)
-          .setTitle("MongolXBot | MNPD")
-          .setDescription("**Mongolian National Police Department**")
-          .addFields(
-            { name: "General", value: "`/ping` — Check bot connection\n`/serverinfo` — Server information" },
-            { name: "Management", value: "`/rolepanel` — Create a role panel" }
-          )
-          .setFooter({ text: "MNPD • MongolXBot" })
-          .setTimestamp();
+        const embed = createEmbed(
+          "🎮 MongolXBot | Help Center",
+          "**GENERAL**\n`/ping` — Bot latency\n`/help` — Command list\n`/serverinfo` — Server information\n`/userinfo` — User information\n`/avatar` — View avatar\n\n**ROLE MANAGEMENT**\n`/rolepanel` — Create button role panel\n\n**COMING NEXT**\nModeration • Welcome • Tickets\nLevels • Leaderboard • Fun"
+        );
 
         return interaction.reply({
           embeds: [embed],
@@ -115,17 +151,43 @@ client.on("interactionCreate", async interaction => {
       if (interaction.commandName === "serverinfo") {
         const guild = interaction.guild;
 
-        const embed = new EmbedBuilder()
-          .setColor(0xFFFFFF)
-          .setTitle("MNPD | Server Information")
-          .addFields(
-            { name: "Server Name", value: guild.name, inline: true },
-            { name: "Members", value: `${guild.memberCount}`, inline: true },
-            { name: "Created", value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>`, inline: true }
-          )
-          .setThumbnail(guild.iconURL())
-          .setFooter({ text: "MongolXBot • MNPD" })
-          .setTimestamp();
+        const embed = createEmbed(
+          "🌐 Server Information",
+          `**Name:** ${guild.name}\n**Members:** ${guild.memberCount}\n**Created:** <t:${Math.floor(guild.createdTimestamp / 1000)}:D>\n**Server ID:** \`${guild.id}\``
+        );
+
+        if (guild.iconURL()) {
+          embed.setThumbnail(guild.iconURL({ size: 256 }));
+        }
+
+        return interaction.reply({ embeds: [embed] });
+      }
+
+      // USER INFO
+      if (interaction.commandName === "userinfo") {
+        const user = interaction.options.getUser("user") || interaction.user;
+        const member = await interaction.guild.members.fetch(user.id);
+
+        const embed = createEmbed(
+          "👤 User Information",
+          `**Username:** ${user.username}\n**Display Name:** ${member.displayName}\n**User ID:** \`${user.id}\`\n**Account Created:** <t:${Math.floor(user.createdTimestamp / 1000)}:D>\n**Joined Server:** <t:${Math.floor(member.joinedTimestamp / 1000)}:D>`
+        ).setThumbnail(user.displayAvatarURL({ size: 256 }));
+
+        return interaction.reply({ embeds: [embed] });
+      }
+
+      // AVATAR
+      if (interaction.commandName === "avatar") {
+        const user = interaction.options.getUser("user") || interaction.user;
+        const avatar = user.displayAvatarURL({
+          size: 1024,
+          extension: "png"
+        });
+
+        const embed = createEmbed(
+          "🖼️ Avatar Viewer",
+          `**User:** ${user.username}`
+        ).setImage(avatar);
 
         return interaction.reply({ embeds: [embed] });
       }
@@ -134,42 +196,55 @@ client.on("interactionCreate", async interaction => {
       if (interaction.commandName === "rolepanel") {
         if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageRoles)) {
           return interaction.reply({
-            content: "You need Manage Roles permission.",
+            embeds: [
+              createEmbed(
+                "❌ Permission Denied",
+                "You need the **Manage Roles** permission.",
+                COLORS.error
+              )
+            ],
             flags: MessageFlags.Ephemeral
           });
         }
 
-        const roles = ["role1", "role2", "role3"]
+        const roles = ["role1", "role2", "role3", "role4", "role5"]
           .map(name => interaction.options.getRole(name))
           .filter(Boolean);
 
         const botMember = await interaction.guild.members.fetchMe();
 
         for (const role of roles) {
-          if (role.managed || role.position >= botMember.roles.highest.position) {
+          if (
+            role.managed ||
+            role.id === interaction.guild.id ||
+            role.position >= botMember.roles.highest.position
+          ) {
             return interaction.reply({
-              content: `I cannot manage **${role.name}**. Move my bot role above it.`,
+              embeds: [
+                createEmbed(
+                  "❌ Invalid Role",
+                  `I cannot manage **${role.name}**. Move my bot role above it.`,
+                  COLORS.error
+                )
+              ],
               flags: MessageFlags.Ephemeral
             });
           }
         }
 
-        const embed = new EmbedBuilder()
-          .setColor(0xFFFFFF)
-          .setTitle("MNPD | Role Selection")
-          .setDescription(
-            "Select a button to receive or remove your role.\n\n" +
-            roles.map(role => `• **${role.name}**`).join("\n")
-          )
-          .setFooter({ text: "MongolXBot • MNPD" });
+        const embed = createEmbed(
+          "🎮 Role Selection",
+          "Choose your preferred roles using the buttons below.\n\n" +
+          roles.map(role => `▫️ **${role.name}**`).join("\n") +
+          "\n\nClick again to remove your role."
+        );
 
-        const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
         const row = new ActionRowBuilder();
 
         for (const role of roles) {
           row.addComponents(
             new ButtonBuilder()
-              .setCustomId(`mnpd_role_${role.id}`)
+              .setCustomId(`mxrole_${role.id}`)
               .setLabel(role.name)
               .setStyle(ButtonStyle.Secondary)
           );
@@ -183,13 +258,18 @@ client.on("interactionCreate", async interaction => {
     }
 
     // ROLE BUTTONS
-    if (interaction.isButton() && interaction.customId.startsWith("mnpd_role_")) {
-      const roleId = interaction.customId.replace("mnpd_role_", "");
+    if (
+      interaction.isButton() &&
+      interaction.customId.startsWith("mxrole_")
+    ) {
+      const roleId = interaction.customId.slice(7);
       const role = await interaction.guild.roles.fetch(roleId);
 
       if (!role) {
         return interaction.reply({
-          content: "Role not found.",
+          embeds: [
+            createEmbed("❌ Role Not Found", "This role no longer exists.", COLORS.error)
+          ],
           flags: MessageFlags.Ephemeral
         });
       }
@@ -197,37 +277,58 @@ client.on("interactionCreate", async interaction => {
       const member = await interaction.guild.members.fetch(interaction.user.id);
       const botMember = await interaction.guild.members.fetchMe();
 
-      if (role.managed || role.position >= botMember.roles.highest.position) {
+      if (
+        role.managed ||
+        role.id === interaction.guild.id ||
+        role.position >= botMember.roles.highest.position
+      ) {
         return interaction.reply({
-          content: "I cannot manage this role. Contact an administrator.",
+          embeds: [
+            createEmbed("❌ Cannot Manage Role", "Contact a server administrator.", COLORS.error)
+          ],
           flags: MessageFlags.Ephemeral
         });
       }
 
       if (member.roles.cache.has(roleId)) {
         await member.roles.remove(role);
+
         return interaction.reply({
-          content: `Removed: **${role.name}**`,
+          embeds: [
+            createEmbed("➖ Role Removed", `You no longer have **${role.name}**.`, COLORS.dark)
+          ],
           flags: MessageFlags.Ephemeral
         });
       }
 
       await member.roles.add(role);
+
       return interaction.reply({
-        content: `Added: **${role.name}**`,
+        embeds: [
+          createEmbed("✅ Role Added", `You received **${role.name}**!`, COLORS.success)
+        ],
         flags: MessageFlags.Ephemeral
       });
     }
+
   } catch (error) {
     console.error("Interaction error:", error);
 
     if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
       await interaction.reply({
-        content: "An error occurred. Please contact an administrator.",
+        embeds: [
+          createEmbed(
+            "⚠️ Something Went Wrong",
+            "Please check the bot permissions and try again.",
+            COLORS.error
+          )
+        ],
         flags: MessageFlags.Ephemeral
       }).catch(() => {});
     }
   }
 });
 
+// LOGIN
 client.login(TOKEN);
+                
